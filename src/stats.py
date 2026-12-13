@@ -34,11 +34,15 @@ def pay_values(postings, country):
     floor = PAY_FLOOR.get(country, 0)
     values = []
     with_pay = 0
+    estimated = 0
     skipped = 0
     for posting in postings:
         low = posting.get("salary_min")
         high = posting.get("salary_max")
         if not low and not high:
+            continue
+        if posting.get("salary_is_predicted") == "1":
+            estimated += 1       # Adzuna's own estimate, not pay the employer disclosed
             continue
         with_pay += 1
         if not low:
@@ -53,7 +57,7 @@ def pay_values(postings, country):
             skipped += 1
             continue
         values.append(middle)
-    return values, with_pay, skipped
+    return values, with_pay, skipped, estimated
 
 
 def pay_summary(values):
@@ -92,7 +96,7 @@ def compute_stats(postings, skills, covered, country, total_matching):
         if number >= 2:
             top_employers.append({"name": name, "postings": number})
 
-    values, with_pay, skipped = pay_values(postings, country)
+        values, with_pay, skipped, estimated = pay_values(postings, country)
     share_with_pay = 0
     if total > 0:
         share_with_pay = round(100 * with_pay / total)
@@ -111,7 +115,7 @@ def compute_stats(postings, skills, covered, country, total_matching):
         "median_age_days": median_age,
         "top_employers": top_employers,
         "pay": {"with_pay": with_pay, "share_with_pay": share_with_pay, "used": len(values),
-                "skipped": skipped, "summary": pay_summary(values)},
+        "skipped": skipped, "estimated": estimated, "summary": pay_summary(values)},
         "skills_covered": covered,
         "top_skills": top_skills,
     }
@@ -141,9 +145,10 @@ def build_insights(stats, country):
     insights.append({"text": text, "confidence": cap(confidence(stats["analysed"]), "Medium"),
                      "postings_behind": stats["analysed"]})
 
-    # Pay disclosure, same cap for the same reason.
+        # Pay disclosure. Same cap as employers, for the same reason.
     text = (str(pay["with_pay"]) + " of " + str(stats["analysed"]) + " analysed postings ("
-            + str(pay["share_with_pay"]) + "%) state a salary.")
+            + str(pay["share_with_pay"]) + "%) state a salary. " + str(pay["estimated"])
+            + " more show only an Adzuna estimate, which is not counted as disclosed pay.")
     insights.append({"text": text, "confidence": cap(confidence(stats["analysed"]), "Medium"),
                      "postings_behind": stats["analysed"]})
 

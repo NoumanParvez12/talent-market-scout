@@ -40,6 +40,7 @@ def to_posting(raw):
         "salary_max": raw.get("salary_max"),
         "description": raw.get("description", ""),
         "url": raw.get("redirect_url", ""),
+        "salary_is_predicted": str(raw.get("salary_is_predicted", "0")),
     }
 
 

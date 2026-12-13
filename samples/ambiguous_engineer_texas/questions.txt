@@ -1,0 +1,3 @@
+Question: What type of engineer are you looking for (e.g., software, civil, mechanical)? Answer: software engineer
+Question: Do you have a preferred seniority level for this role? Answer: No prederence
+Question: Is this position remote, on-site, or hybrid? Answer: on-site

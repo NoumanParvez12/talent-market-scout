@@ -33,7 +33,8 @@ You receive a list of facts, each already computed from real postings.
 - outlook: exactly one of Favourable, Competitive, Hard to fill.
   We see demand only, not candidate supply. Many postings from many employers and few disclosed salaries
   point to Competitive or Hard to fill. Few postings point to Favourable.
-- outlook_reason: one full sentence that says why the outlook fits, using numbers copied from the facts."""
+- outlook_reason: one full sentence that says why the outlook fits, using numbers copied from the facts.
+- Do not describe patterns that the facts do not state. Say "some employers have several postings" only if a fact lists them."""
 
 def split_into_batches(items, size):
     batches = []
@@ -121,8 +122,19 @@ def build_run_notes(state):
                  + " postings Adzuna lists as matching.")
     for note in state["notes"]:
         notes.append(note)
+
+    unused = []
+    if state.get("seniority"):
+        unused.append("seniority")
+    if state.get("remote"):
+        unused.append("remote or on-site")
+    if len(unused) > 0:
+        notes.append("Answers recorded but not used to filter the search, because Adzuna is queried by title and "
+                     "place only: " + ", ".join(unused) + ".")
+
     notes.append("Pay is assumed to be annual in " + currency + ". Ranges wider than 4x, or below the floor for "
-                 "the country, were skipped: " + str(stats["pay"]["skipped"]) + ".")
+                 "the country, were skipped: " + str(stats["pay"]["skipped"]) + ". Adzuna-estimated salaries "
+                 "were excluded: " + str(stats["pay"]["estimated"]) + ".")
     notes.append("Skills come from short description excerpts (about 500 characters), so counts are lower bounds.")
     notes.append("The hiring outlook is a judgement from demand signals only, because Adzuna has no data on "
                  "candidate supply.")

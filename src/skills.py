@@ -34,7 +34,9 @@ DISPLAY = {
     "pyspark": "PySpark",
     "dax": "DAX",
     "sas": "SAS", 
-    "power query": "Power Query"
+    "power query": "Power Query",
+    "devops": "DevOps", "typescript": "TypeScript",     "javascript": "JavaScript", "ci/cd": "CI/CD",
+    "aws": "AWS"
 }
 
 
