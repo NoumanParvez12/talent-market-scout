@@ -20,3 +20,9 @@ class ScoutState(TypedDict, total=False):
     fetch_log: list[str]     # one line per search call
     counts: dict             # fetched, relevant, recent, unique
     retries: int             # how many times we broadened
+    skills: list[list[str]]  # skills found per posting, same order as postings
+    skills_covered: int      # postings whose batch was extracted successfully
+    stats: dict              # numbers computed in code
+    insights: list[dict]     # findings with confidence tags
+    brief: dict              # the final brief
+    markdown: str            # the brief as readable text

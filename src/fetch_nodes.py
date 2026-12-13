@@ -100,7 +100,10 @@ def broaden(state):
 
 def finish_fetch(state):
     notes = list(state["notes"])
-    if len(state["postings"]) < MIN_POSTINGS:
+    found = len(state["postings"])
+    if found < MIN_POSTINGS:
         notes.append("Fewer than " + str(MIN_POSTINGS) + " postings after broadening. Continuing with "
-                     + str(len(state["postings"])) + ", so every insight is thin.")
+                     + str(found) + ", so every insight is thin.")
+    if found == 0:
+        return {"notes": notes, "error": "No postings were found for this role and location, so I cannot write a brief."}
     return {"notes": notes}

@@ -1,5 +1,6 @@
 from langgraph.graph import END, START, StateGraph
 
+from src.analysis_nodes import compute_stats_node, make_extract_skills_node, make_write_brief_node
 from src.fetch_nodes import broaden, clean, finish_fetch, make_fetch_node, route_after_clean
 from src.nodes import MAX_ASK_ROUNDS, ask_user, intake, make_parse_node, plan_search
 from src.state import ScoutState
@@ -25,6 +26,12 @@ def route_after_plan(state):
     return "fetch"
 
 
+def route_after_fetch(state):
+    if state.get("error"):
+        return "stop"
+    return "analyse"
+
+
 def build_graph(parse_request, chat_model, tool=search_jobs):
     builder = StateGraph(ScoutState)
     builder.add_node("intake", intake)
@@ -35,6 +42,9 @@ def build_graph(parse_request, chat_model, tool=search_jobs):
     builder.add_node("clean", clean)
     builder.add_node("broaden", broaden)
     builder.add_node("finish_fetch", finish_fetch)
+    builder.add_node("extract_skills", make_extract_skills_node(chat_model))
+    builder.add_node("compute_stats", compute_stats_node)
+    builder.add_node("write_brief", make_write_brief_node(chat_model))
 
     builder.add_edge(START, "intake")
     builder.add_edge("intake", "parse")
@@ -44,5 +54,8 @@ def build_graph(parse_request, chat_model, tool=search_jobs):
     builder.add_edge("fetch", "clean")
     builder.add_conditional_edges("clean", route_after_clean, {"broaden": "broaden", "done": "finish_fetch"})
     builder.add_edge("broaden", "fetch")
-    builder.add_edge("finish_fetch", END)
+    builder.add_conditional_edges("finish_fetch", route_after_fetch, {"analyse": "extract_skills", "stop": END})
+    builder.add_edge("extract_skills", "compute_stats")
+    builder.add_edge("compute_stats", "write_brief")
+    builder.add_edge("write_brief", END)
     return builder.compile(checkpointer=MemorySaver())
