@@ -3,4 +3,5 @@ cache/
 .venv/
 
 --pycache__/
-*.pdf
+*.pdf__pycache__/
+*.pyc
