@@ -1,0 +1,48 @@
+from langgraph.graph import END, START, StateGraph
+
+from src.fetch_nodes import broaden, clean, finish_fetch, make_fetch_node, route_after_clean
+from src.nodes import MAX_ASK_ROUNDS, ask_user, intake, make_parse_node, plan_search
+from src.state import ScoutState
+from src.tools import search_jobs
+
+try:
+    from langgraph.checkpoint.memory import InMemorySaver as MemorySaver
+except ImportError:  # older LangGraph versions call it MemorySaver
+    from langgraph.checkpoint.memory import MemorySaver
+
+
+def route_after_parse(state):
+    if state["clear"]:
+        return "plan"
+    if state["ask_rounds"] >= MAX_ASK_ROUNDS:
+        return "plan"
+    return "ask_user"
+
+
+def route_after_plan(state):
+    if state.get("error"):
+        return "stop"
+    return "fetch"
+
+
+def build_graph(parse_request, chat_model, tool=search_jobs):
+    builder = StateGraph(ScoutState)
+    builder.add_node("intake", intake)
+    builder.add_node("parse", make_parse_node(parse_request))
+    builder.add_node("ask_user", ask_user)
+    builder.add_node("plan", plan_search)
+    builder.add_node("fetch", make_fetch_node(chat_model, tool))
+    builder.add_node("clean", clean)
+    builder.add_node("broaden", broaden)
+    builder.add_node("finish_fetch", finish_fetch)
+
+    builder.add_edge(START, "intake")
+    builder.add_edge("intake", "parse")
+    builder.add_conditional_edges("parse", route_after_parse, {"ask_user": "ask_user", "plan": "plan"})
+    builder.add_edge("ask_user", "parse")
+    builder.add_conditional_edges("plan", route_after_plan, {"fetch": "fetch", "stop": END})
+    builder.add_edge("fetch", "clean")
+    builder.add_conditional_edges("clean", route_after_clean, {"broaden": "broaden", "done": "finish_fetch"})
+    builder.add_edge("broaden", "fetch")
+    builder.add_edge("finish_fetch", END)
+    return builder.compile(checkpointer=MemorySaver())
